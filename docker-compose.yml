@@ -1,0 +1,236 @@
+services:
+  namenode:
+    image: apache/hadoop:3.4.3
+    container_name: namenode
+    hostname: namenode
+    environment:
+      - HADOOP_NAMENODE_OPTS=-Xmx320m -Xms128m
+      - HADOOP_CLIENT_OPTS=-Xmx256m
+    ports:
+      - "9870:9870"
+      - "8020:8020"
+    volumes:
+      - hadoop_namenode:/hadoop/dfs/name
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml
+      - ./config/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml
+      - ./data:/data:ro
+      - ./jobs:/jobs:ro
+      - ./output:/output
+    command:
+      - bash
+      - -c
+      - |
+        sudo mkdir -p /hadoop/dfs/name && sudo chown -R hadoop:users /hadoop/dfs
+        if [ ! -d /hadoop/dfs/name/current ]; then
+          /opt/hadoop/bin/hdfs namenode -format -force -nonInteractive
+        fi
+        exec /opt/hadoop/bin/hdfs namenode
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=NameNodeStatus | grep -q '\"State\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - bigdata_net
+
+  datanode:
+    image: apache/hadoop:3.4.3
+    container_name: datanode
+    hostname: datanode
+    depends_on:
+      namenode:
+        condition: service_healthy
+    environment:
+      - HADOOP_DATANODE_OPTS=-Xmx320m -Xms128m
+      - WAITFOR=namenode:8020
+    ports:
+      - "9864:9864"
+    volumes:
+      - hadoop_datanode:/hadoop/dfs/data
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml
+      - ./config/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml
+    command:
+      - bash
+      - -c
+      - |
+        sudo mkdir -p /hadoop/dfs/data && sudo chown -R hadoop:users /hadoop/dfs
+        exec /opt/hadoop/bin/hdfs datanode
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - bigdata_net
+
+  resourcemanager:
+    image: apache/hadoop:3.4.3
+    container_name: resourcemanager
+    hostname: resourcemanager
+    depends_on:
+      namenode:
+        condition: service_healthy
+    environment:
+      - YARN_RESOURCEMANAGER_OPTS=-Xmx320m -Xms128m
+      - HADOOP_CLIENT_OPTS=-Xmx256m
+      - WAITFOR=namenode:8020
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml
+      - ./config/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml
+      - ./data:/data:ro
+      - ./jobs:/jobs:ro
+      - ./output:/output
+    command: ["/opt/hadoop/bin/yarn", "resourcemanager"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8088/ws/v1/cluster/info > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - bigdata_net
+
+  nodemanager:
+    image: apache/hadoop:3.4.3
+    container_name: nodemanager
+    hostname: nodemanager
+    depends_on:
+      resourcemanager:
+        condition: service_healthy
+      datanode:
+        condition: service_healthy
+    environment:
+      - YARN_NODEMANAGER_OPTS=-Xmx320m -Xms128m
+      - WAITFOR=resourcemanager:8031
+    ports:
+      - "8042:8042"
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml
+      - ./config/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml
+    command: ["/opt/hadoop/bin/yarn", "nodemanager"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8042/ws/v1/node/info > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - bigdata_net
+
+  spark-master:
+    image: spark:3.5.9-python3
+    container_name: spark-master
+    hostname: spark-master
+    depends_on:
+      namenode:
+        condition: service_healthy
+    environment:
+      - SPARK_MASTER_HOST=spark-master
+      - SPARK_MASTER_PORT=7077
+      - SPARK_MASTER_WEBUI_PORT=8080
+      - SPARK_DAEMON_MEMORY=256m
+      - HADOOP_USER_NAME=hadoop
+      - HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080 > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - bigdata_net
+
+  spark-worker:
+    image: spark:3.5.9-python3
+    container_name: spark-worker
+    hostname: spark-worker
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    environment:
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=1152m
+      - SPARK_WORKER_WEBUI_PORT=8081
+      - SPARK_DAEMON_MEMORY=256m
+      - HADOOP_USER_NAME=hadoop
+      - HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081 > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - bigdata_net
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile.jupyter
+    image: uas-abd-jupyter:3.5.9
+    container_name: jupyter
+    hostname: jupyter
+    depends_on:
+      spark-master:
+        condition: service_healthy
+      spark-worker:
+        condition: service_healthy
+    environment:
+      - SPARK_MASTER=spark://spark-master:7077
+      - HADOOP_USER_NAME=hadoop
+      - HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+      - PYSPARK_PYTHON=python3
+      - PYSPARK_DRIVER_PYTHON=python3
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./notebooks:/home/spark/notebooks
+      - ./jobs:/home/spark/jobs
+      - ./output:/home/spark/output
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8888/api > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - bigdata_net
+
+volumes:
+  hadoop_namenode:
+  hadoop_datanode:
+
+networks:
+  bigdata_net:
+    driver: bridge

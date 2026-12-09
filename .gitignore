@@ -1,0 +1,26 @@
+
+# Dataset berukuran besar
+data/
+
+# Jupyter checkpoint
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Python temporary files
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

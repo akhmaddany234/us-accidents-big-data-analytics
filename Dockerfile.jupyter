@@ -1,0 +1,26 @@
+FROM spark:3.5.9-python3
+
+USER root
+
+RUN mkdir -p /home/spark/notebooks /home/spark/jobs /home/spark/output /opt/hadoop/etc/hadoop \
+    && pip3 install --no-cache-dir \
+       "notebook>=7.0.0" \
+       "jupyterlab>=4.0.0" \
+       "pandas>=2.0.0" \
+       "matplotlib>=3.7.0" \
+    && chown -R spark:spark /home/spark
+
+USER spark
+WORKDIR /home/spark
+
+ENV HOME=/home/spark \
+    SPARK_HOME=/opt/spark \
+    PYTHONPATH=/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip \
+    PYSPARK_PYTHON=python3 \
+    PYSPARK_DRIVER_PYTHON=python3 \
+    HADOOP_USER_NAME=hadoop \
+    HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+
+EXPOSE 8888
+
+CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--ServerApp.token=", "--ServerApp.password=", "--ServerApp.allow_origin=*"]
