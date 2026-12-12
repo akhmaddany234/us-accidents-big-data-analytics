@@ -123,7 +123,7 @@ git clone <URL_REPOSITORY>
 Masuk ke direktori proyek:
 
 ```powershell
-cd UAS_ABD_REV
+cd us-accidents-big-data-analytics
 ```
 
 Jika proyek diperoleh dalam bentuk ZIP, ekstrak terlebih dahulu, kemudian buka folder utamanya melalui PowerShell.
