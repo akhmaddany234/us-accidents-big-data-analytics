@@ -1,6 +1,6 @@
 
 # Dataset berukuran besar
-data/
+data/US_Accidents_March23.csv
 
 # Jupyter checkpoint
 .ipynb_checkpoints/

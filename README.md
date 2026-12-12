@@ -133,7 +133,7 @@ Jika proyek diperoleh dalam bentuk ZIP, ekstrak terlebih dahulu, kemudian buka f
 Struktur direktori proyek:
 
 ```text
-UAS_ABD_REV/
+us-accidents-big-data-analytics/
 │
 ├── config/
 │   ├── capacity-scheduler.xml
@@ -143,10 +143,9 @@ UAS_ABD_REV/
 │   └── yarn-site.xml
 │
 ├── data/
-│   └── US_Accidents_March23.csv
 │
 ├── docs/
-│
+│   └── Laporan.docx
 ├── jobs/
 │   └── mapreduce/
 │       ├── mapper.py
@@ -155,7 +154,7 @@ UAS_ABD_REV/
 ├── notebooks/
 │   ├── 01_data_cleaning.ipynb
 │   ├── 02_analisis_bisnis.ipynb
-│   └── 03_visualisasi.ipynb
+│
 │
 ├── output/
 │
@@ -184,7 +183,7 @@ Setelah mengunduh dataset:
 Pastikan lokasi file menjadi:
 
 ```text
-UAS_ABD_REV/data/US_Accidents_March23.csv
+us-accidents-big-data-analytics/data/US_Accidents_March23.csv
 ```
 
 Dataset harus tersedia sebelum proses inisialisasi HDFS dilakukan.
@@ -196,7 +195,7 @@ Dataset harus tersedia sebelum proses inisialisasi HDFS dilakukan.
 Buka PowerShell dan masuk ke direktori utama:
 
 ```powershell
-cd "lokasi-folder/UAS_ABD_REV"
+cd "lokasi-folder/us-accidents-big-data-analytics"
 ```
 
 ### 5.2 Build dan Menjalankan Seluruh Container
@@ -305,12 +304,14 @@ Reducer bertugas menggabungkan dan menghitung jumlah setiap kategori Severity.
 
 Jalankan job Hadoop Streaming menggunakan mapper dan reducer yang telah disediakan.
 
-Perintah eksekusi mengikuti konfigurasi Hadoop Streaming dan lokasi file script dalam proyek.
+```powershell
+docker compose exec resourcemanager bash -c "hadoop jar /opt/hadoop/share/hadoop/tools/lib/hadoop-streaming-3.4.3.jar -D mapreduce.job.name=US_Accidents_Severity_Count -D mapreduce.job.reduces=1 -files /jobs/mapreduce/mapper.py,/jobs/mapreduce/reducer.py -input /user/hadoop/raw/US_Accidents_March23.csv -output /user/hadoop/output/mapreduce_severity -mapper 'python3 mapper.py' -reducer 'python3 reducer.py' -combiner 'python3 reducer.py'"
+```
 
 Hasil pemrosesan disimpan di:
 
 ```text
-/user/hadoop/output/mr_severity_count/
+/user/hadoop/output/
 ```
 
 ### 7.3 Memeriksa Hasil MapReduce
@@ -318,16 +319,20 @@ Hasil pemrosesan disimpan di:
 Periksa hasil:
 
 ```powershell
-docker exec namenode hdfs dfs -ls /user/hadoop/output/mr_severity_count/
+docker exec namenode hdfs dfs -ls /user/hadoop/output/mapreduce_severity
 ```
 
 Tampilkan hasil perhitungan:
 
 ```powershell
-docker exec namenode hdfs dfs -cat /user/hadoop/output/mr_severity_count/part-00000
+docker exec namenode hdfs dfs -cat /user/hadoop/output/mapreduce_severity/part-00000
 ```
 
-Pastikan proses MapReduce berhasil dan file hasil tersedia di HDFS.
+### 7.4 Menyimpan hasil MapReducer ke lokal format csv
+
+```powershell
+docker exec namenode hdfs dfs -get /user/hadoop/output/mr_severity_count/part-00000 /output/mr_severity_count.csv
+```
 
 ## 8. Menjalankan Apache Spark dan JupyterLab
 
