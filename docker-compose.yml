@@ -148,7 +148,7 @@ services:
       - HADOOP_USER_NAME=hadoop
       - HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
     ports:
-      - "8080:8080"
+      - "18080:8080"
       - "7077:7077"
     volumes:
       - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
@@ -178,7 +178,7 @@ services:
       - HADOOP_USER_NAME=hadoop
       - HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
     ports:
-      - "8081:8081"
+      - "18081:8081"
     volumes:
       - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
       - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro

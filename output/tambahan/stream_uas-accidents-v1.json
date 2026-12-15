@@ -1,0 +1,12 @@
+{
+  "windows": 139,
+  "total_events": 100000,
+  "severity4": 1919,
+  "run_id": "uas-accidents-v1",
+  "expected": {
+    "total_events": 100000,
+    "severity4": 1919
+  },
+  "matches_expected": true,
+  "state_totals_match": true
+}

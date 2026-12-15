@@ -1,0 +1,37 @@
+{
+  "input_from_original_cleaning": 7728141,
+  "invalid_rows_removed": 0,
+  "duplicates_removed": 0,
+  "final_rows": 7728141,
+  "final_columns": 18,
+  "median_temperature": 64.0,
+  "median_visibility": 10.0,
+  "checks": {
+    "temperature_invalid_or_null": 32,
+    "visibility_invalid_or_null": 0,
+    "severity_invalid": 0,
+    "coordinates_invalid": 0,
+    "timestamp_invalid": 0,
+    "key_missing": 0
+  },
+  "final_nulls": {
+    "ID": 0,
+    "Start_Time": 0,
+    "Severity": 0,
+    "State": 0,
+    "Weather_Condition": 0,
+    "Temperature(F)": 0,
+    "Visibility(mi)": 0,
+    "City": 0,
+    "County": 0,
+    "Start_Lat": 0,
+    "Start_Lng": 0,
+    "Temperature_Corrected": 0,
+    "Visibility_Corrected": 0,
+    "Year": 0,
+    "Month": 0,
+    "Day": 0,
+    "Hour": 0,
+    "DayOfWeek": 0
+  }
+}
