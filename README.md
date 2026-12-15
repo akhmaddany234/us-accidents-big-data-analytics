@@ -111,7 +111,6 @@ us-accidents-big-data-analytics/
 │   ├── 03_visualisasi.ipynb
 │   └── visualisasi.ipynb
 ├── output/
-│   └── tambahan/
 ├── docker-compose.yml
 ├── Dockerfile.jupyter
 ├── requirements.txt
