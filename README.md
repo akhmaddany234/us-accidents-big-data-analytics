@@ -1,4 +1,11 @@
 # UAS Analisis Big Data
+
+## Nama Anggota Kelompok
+Kristian Bintang	: 23031554004 |
+Akhmad Dany		: 23031554234 |
+Moh Annas Shobari	: 23031554241 |
+Rizki Wahyu Widodo	: 23031554242
+
 ## Analisis Data Kecelakaan Lalu Lintas Menggunakan Hadoop dan Apache Spark
 
 ## 1. Deskripsi Proyek
