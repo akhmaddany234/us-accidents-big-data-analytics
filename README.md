@@ -854,3 +854,8 @@ Hasil eksperimen, metrik model, offset Kafka, dan agregasi Cassandra
 dalam README ini adalah hasil run yang tercatat pada saat proyek
 dikerjakan. Untuk eksperimen baru, jalankan ulang proses dan perbarui
 angka berdasarkan output aktual.
+
+## 18. cara hapus data 
+```powersell
+docker compose exec namenode hdfs dfs -rm -r /user/hadoop/clean/nama_file
+```
